@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'task_discover_screen.dart';
 import 'my_applications_screen.dart';
 import '../shared/profile_screen.dart';

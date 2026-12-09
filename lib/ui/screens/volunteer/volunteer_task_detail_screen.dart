@@ -1,24 +1,24 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/models/application_model.dart';
 import '../../../data/services/database_service.dart';
-import '../../../providers/auth_provider.dart';
+import '../../../providers/app_providers.dart';
 
-class VolunteerTaskDetailScreen extends StatefulWidget {
+class VolunteerTaskDetailScreen extends ConsumerStatefulWidget {
   final TaskModel task;
   const VolunteerTaskDetailScreen({super.key, required this.task});
 
   @override
-  State<VolunteerTaskDetailScreen> createState() =>
+  ConsumerState<VolunteerTaskDetailScreen> createState() =>
       _VolunteerTaskDetailScreenState();
 }
 
-class _VolunteerTaskDetailScreenState extends State<VolunteerTaskDetailScreen> {
+class _VolunteerTaskDetailScreenState
+    extends ConsumerState<VolunteerTaskDetailScreen> {
   bool _isSubmittingAction = false;
 
   void _executeApplicationSubmission() async {
-    // Safety check to make sure we aren't writing an application to an invalid document ID
     if (widget.task.id.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -31,11 +31,14 @@ class _VolunteerTaskDetailScreenState extends State<VolunteerTaskDetailScreen> {
     }
 
     setState(() => _isSubmittingAction = true);
-    final user = context.read<AppAuthProvider>().currentUser!;
+    final firebaseUser = ref.read(authStateProvider).value;
+    final user = ref.read(userModelProvider(firebaseUser!.uid)).value;
+
+    if (user == null) return;
 
     final freshApplication = ApplicationModel(
       id: '',
-      taskId: widget.task.id, // Explicitly verified task collection key pointer
+      taskId: widget.task.id,
       volunteerId: user.uid,
       volunteerName: user.name,
       volunteerEmail: user.email,

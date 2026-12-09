@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/application_model.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/services/database_service.dart';
-import '../../../providers/auth_provider.dart';
+import '../../../providers/app_providers.dart';
 import '../../widgets/empty_state.dart';
 
-class MyApplicationsScreen extends StatelessWidget {
+class MyApplicationsScreen extends ConsumerWidget {
   const MyApplicationsScreen({super.key});
 
   Color _getStatusTrackingColor(String status) {
@@ -21,25 +21,20 @@ class MyApplicationsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final user = context.watch<AppAuthProvider>().currentUser!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final firebaseUser = ref.watch(authStateProvider).value;
+
+    if (firebaseUser == null) {
+      return const SizedBox();
+    }
+
     final db = DatabaseService();
 
     return StreamBuilder<List<ApplicationModel>>(
-      stream: db.streamVolunteerApplications(user.uid),
+      stream: db.streamVolunteerApplications(firebaseUser.uid),
       builder: (context, snapshot) {
-        // Log query errors safely to track missing parameters or index configurations
         if (snapshot.hasError) {
-          debugPrint("VOLUNTEER APP STREAM ERROR: ${snapshot.error}");
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Text(
-                "Database connection drop: ${snapshot.error}",
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
+          return Center(child: Text("Error: ${snapshot.error}"));
         }
 
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -61,7 +56,6 @@ class MyApplicationsScreen extends StatelessWidget {
           itemCount: items.length,
           itemBuilder: (context, index) {
             final app = items[index];
-
             return FutureBuilder<TaskModel>(
               future: db.fetchSingleTask(app.taskId),
               builder: (context, taskSnapshot) {
