@@ -1,20 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../../providers/auth_provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/app_providers.dart';
 
-class RegisterScreen extends StatefulWidget {
+class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formGlobalKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-
   String _selectedRole = 'Volunteer';
   bool _isProcessing = false;
 
@@ -28,17 +27,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _executeRegistrationSequence() async {
     if (!_formGlobalKey.currentState!.validate()) return;
-
     setState(() => _isProcessing = true);
 
-    final failureOutcome = await context
-        .read<AppAuthProvider>()
-        .registerUserAccount(
-          email: _emailController.text,
-          password: _passwordController.text,
-          name: _nameController.text,
-          role: _selectedRole,
-        );
+    final authRepo = ref.read(authRepositoryProvider);
+    final failureOutcome = await authRepo.registerUserAccount(
+      email: _emailController.text,
+      password: _passwordController.text,
+      name: _nameController.text,
+      role: _selectedRole,
+    );
 
     if (!mounted) return;
 
@@ -59,7 +56,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -83,58 +79,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(
-                  "Fill in your metrics profile parameters below",
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[600],
-                  ),
-                ),
                 const SizedBox(height: 28),
                 TextFormField(
                   controller: _nameController,
-                  textInputAction: TextInputAction.next,
-                  keyboardType: TextInputType.name,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
                     labelText: "Full Name or Organization Title",
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? "Field cannot run missing profile parameters"
+                      ? "Field required"
                       : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
                     labelText: "Email Address",
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (val) => (val == null || !val.contains('@'))
-                      ? "Provide valid formatting syntax tokens"
+                      ? "Provide valid email"
                       : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _passwordController,
                   obscureText: true,
-                  textInputAction: TextInputAction.done,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
                     labelText: "Secure Password",
                     prefixIcon: Icon(Icons.lock_outline),
                   ),
-                  onFieldSubmitted: (_) => _executeRegistrationSequence(),
                   validator: (val) => (val == null || val.length < 6)
-                      ? "Safety threshold requires at least 6 characters"
+                      ? "Requires 6 characters"
                       : null,
                 ),
                 const SizedBox(height: 28),
                 Text(
-                  "Select Account Assignment Context Role",
+                  "Select Role",
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -144,13 +128,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     Expanded(
                       child: ChoiceChip(
-                        avatar: Icon(
-                          Icons.accessibility_new,
-                          size: 16,
-                          color: _selectedRole == 'Volunteer'
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.primary,
-                        ),
                         label: const Text("Volunteer"),
                         selected: _selectedRole == 'Volunteer',
                         selectedColor: theme.colorScheme.primary,
@@ -166,13 +143,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: ChoiceChip(
-                        avatar: Icon(
-                          Icons.business_center,
-                          size: 16,
-                          color: _selectedRole == 'Organization'
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.primary,
-                        ),
                         label: const Text("Organization"),
                         selected: _selectedRole == 'Organization',
                         selectedColor: theme.colorScheme.primary,
@@ -201,16 +171,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   child: _isProcessing
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
+                      ? const CircularProgressIndicator(color: Colors.white)
                       : const Text(
                           "Complete Registration",
                           style: TextStyle(

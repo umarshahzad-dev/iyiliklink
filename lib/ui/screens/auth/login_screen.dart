@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../../providers/auth_provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/app_providers.dart';
 import 'register_screen.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formGlobalKey = GlobalKey<FormState>();
   final _emailTextController = TextEditingController();
   final _passwordTextController = TextEditingController();
@@ -25,11 +25,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _executeLoginSequence() async {
     if (!_formGlobalKey.currentState!.validate()) return;
-
     setState(() => _uiInteractionLockout = true);
 
-    final authEngine = context.read<AppAuthProvider>();
-    String? processFailureMessage = await authEngine.executeSystemLogin(
+    final authRepo = ref.read(authRepositoryProvider);
+    String? processFailureMessage = await authRepo.login(
       _emailTextController.text,
       _passwordTextController.text,
     );
@@ -51,7 +50,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -100,7 +98,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _emailTextController,
                     keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
                     enabled: !_uiInteractionLockout,
                     decoration: const InputDecoration(
                       labelText: "Email Address",
@@ -114,7 +111,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _passwordTextController,
                     obscureText: true,
-                    textInputAction: TextInputAction.done,
                     enabled: !_uiInteractionLockout,
                     decoration: const InputDecoration(
                       labelText: "Password",
@@ -166,14 +162,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextButton(
                         onPressed: _uiInteractionLockout
                             ? null
-                            : () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const RegisterScreen(),
-                                  ),
-                                );
-                              },
+                            : () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const RegisterScreen(),
+                                ),
+                              ),
                         child: const Text("Create one now"),
                       ),
                     ],

@@ -1,34 +1,46 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../../providers/auth_provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/app_providers.dart';
 import '../volunteer/volunteer_main_screen.dart';
 import '../organization/org_main_screen.dart';
 import 'login_screen.dart';
 
-class AuthWrapper extends StatelessWidget {
+class AuthWrapper extends ConsumerWidget {
   const AuthWrapper({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Consumer<AppAuthProvider>(
-      builder: (context, auth, _) {
-        // Render explicit, elegant system loading configurations while engine validation steps process
-        if (auth.isLoading) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authStateProvider);
 
-        if (!auth.isAuthenticated || auth.currentUser == null) {
-          return const LoginScreen();
-        }
+    return authState.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (error, stack) =>
+          Scaffold(body: Center(child: Text('Auth Error: $error'))),
+      data: (user) {
+        if (user == null) return const LoginScreen();
 
-        // Direct, reactive conditional engine swapping containing zero unstable routing parameters
-        if (auth.currentUser!.role == 'Volunteer') {
-          return const VolunteerMainScreen();
-        } else {
-          return const OrganizationMainScreen();
-        }
+        final userModelState = ref.watch(userModelProvider(user.uid));
+
+        return userModelState.when(
+          loading: () =>
+              const Scaffold(body: Center(child: CircularProgressIndicator())),
+          error: (error, stack) =>
+              Scaffold(body: Center(child: Text('Data Error: $error'))),
+          data: (userModel) {
+            if (userModel == null) {
+              return const Scaffold(
+                body: Center(child: Text('User profile not found.')),
+              );
+            }
+
+            if (userModel.role == 'Volunteer') {
+              return const VolunteerMainScreen();
+            } else {
+              return const OrganizationMainScreen();
+            }
+          },
+        );
       },
     );
   }
