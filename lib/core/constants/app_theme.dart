@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
@@ -16,18 +16,18 @@ class AppTheme {
       brightness: brightness,
       primaryColor: AppColors.primaryGreen,
       scaffoldBackgroundColor: isDark ? AppColors.bgDark : AppColors.bgLight,
+
+      // FIX: Use the fontFamily string instead of a TextTheme object to avoid type conflicts
+      fontFamily: GoogleFonts.poppins().fontFamily,
+
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primaryGreen,
         brightness: brightness,
         primary: isDark ? AppColors.accentGreen : AppColors.primaryGreen,
         secondary: AppColors.secondaryGreen,
-        // Removed deprecated background property, using surface instead
         surface: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
       ),
-      textTheme: GoogleFonts.poppinsTextTheme(
-        isDark ? ThemeData.dark().textTheme : ThemeData.light().textTheme,
-      ),
-      // Corrected from CardTheme to CardThemeData
+
       cardTheme: CardThemeData(
         color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
         elevation: isDark ? 1 : 2,

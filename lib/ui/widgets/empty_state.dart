@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData displayIcon;
@@ -19,10 +19,8 @@ class EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(32.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment:
-              CrossAxisAlignment.center, // Fixed the layout typo
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Updated to avoid precision loss with modern Flutter rendering engines
             Icon(
               displayIcon,
               size: 72,
