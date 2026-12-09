@@ -1,35 +1,64 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/task_model.dart';
 
-class TaskFeedProvider extends ChangeNotifier {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+class TaskFeedState {
+  final List<TaskModel> tasks;
+  final bool hasMore;
+  final bool isLoading;
+  final DocumentSnapshot? lastVisibleDocument;
 
-  final List<TaskModel> _globalTasks = [];
-  bool _hasMore = true;
-  bool _isLoadingNextPage = false;
-  DocumentSnapshot? _lastVisibleDocument;
+  TaskFeedState({
+    required this.tasks,
+    required this.hasMore,
+    required this.isLoading,
+    this.lastVisibleDocument,
+  });
+
+  TaskFeedState copyWith({
+    List<TaskModel>? tasks,
+    bool? hasMore,
+    bool? isLoading,
+    DocumentSnapshot? lastVisibleDocument,
+  }) {
+    return TaskFeedState(
+      tasks: tasks ?? this.tasks,
+      hasMore: hasMore ?? this.hasMore,
+      isLoading: isLoading ?? this.isLoading,
+      lastVisibleDocument: lastVisibleDocument ?? this.lastVisibleDocument,
+    );
+  }
+}
+
+final taskFeedProvider = NotifierProvider<TaskFeedNotifier, TaskFeedState>(
+  TaskFeedNotifier.new,
+);
+
+class TaskFeedNotifier extends Notifier<TaskFeedState> {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static const int _pageSize = 10;
 
-  List<TaskModel> get globalTasks => _globalTasks;
-  bool get hasMore => _hasMore;
-  bool get isLoadingNextPage => _isLoadingNextPage;
-
-  /// Clear task cache and safely fetch initial data layout structures
-  Future<void> initialRefreshFeed() async {
-    _globalTasks.clear();
-    _hasMore = true;
-    _lastVisibleDocument = null;
-    notifyListeners();
-    await fetchNextTaskBatchSegment();
+  @override
+  TaskFeedState build() {
+    return TaskFeedState(tasks: [], hasMore: true, isLoading: false);
   }
 
-  /// Fetches a sliding data stream segment from Firestore without resetting local states
-  Future<void> fetchNextTaskBatchSegment() async {
-    if (!_hasMore || _isLoadingNextPage) return;
+  Future<void> refreshFeed() async {
+    state = state.copyWith(
+      tasks: [],
+      hasMore: true,
+      isLoading: false,
+      lastVisibleDocument: null,
+    );
+    await fetchNextBatch();
+  }
 
-    _isLoadingNextPage = true;
-    notifyListeners();
+  Future<void> fetchNextBatch() async {
+    if (!state.hasMore || state.isLoading) {
+      return;
+    }
+
+    state = state.copyWith(isLoading: true);
 
     try {
       Query executionQuery = _firestore
@@ -37,34 +66,31 @@ class TaskFeedProvider extends ChangeNotifier {
           .orderBy('createdAt', descending: true)
           .limit(_pageSize);
 
-      if (_lastVisibleDocument != null) {
+      if (state.lastVisibleDocument != null) {
         executionQuery = executionQuery.startAfterDocument(
-          _lastVisibleDocument!,
+          state.lastVisibleDocument!,
         );
       }
 
       final snapshot = await executionQuery.get();
 
       if (snapshot.docs.isNotEmpty) {
-        _lastVisibleDocument = snapshot.docs.last;
-
         final parsed = snapshot.docs
             .map((doc) => TaskModel.fromFirestore(doc))
             .toList();
+        final newTasks = List<TaskModel>.from(state.tasks)..addAll(parsed);
 
-        _globalTasks.addAll(parsed);
-
-        if (snapshot.docs.length < _pageSize) {
-          _hasMore = false;
-        }
+        state = state.copyWith(
+          tasks: newTasks,
+          lastVisibleDocument: snapshot.docs.last,
+          hasMore: snapshot.docs.length == _pageSize,
+          isLoading: false,
+        );
       } else {
-        _hasMore = false;
+        state = state.copyWith(hasMore: false, isLoading: false);
       }
     } catch (e) {
-      _hasMore = false;
-    } finally {
-      _isLoadingNextPage = false;
-      notifyListeners();
+      state = state.copyWith(hasMore: false, isLoading: false);
     }
   }
 }
