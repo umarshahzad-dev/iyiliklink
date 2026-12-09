@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/models/application_model.dart';
 import '../../../data/services/database_service.dart';
@@ -19,7 +19,7 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text("Verdict commitment tracking fault: ${e.toString()}"),
+          content: Text("Error: ${e.toString()}"),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -32,7 +32,7 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text("Confirm Deletion"),
         content: const Text(
-          "This action permanently removes the task and all associated candidate applications. This cannot be undone.",
+          "This action permanently removes the task and all associated applications.",
         ),
         actions: [
           TextButton(
@@ -188,24 +188,16 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
               stream: db.streamTaskApplications(task.id),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  debugPrint(
-                    "ORGANIZATION APP DETAIL STREAM ERROR: ${snapshot.error}",
-                  );
                   return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Text(
-                        "Error fetching candidates: ${snapshot.error}",
-                        style: const TextStyle(color: Colors.redAccent),
-                      ),
+                    child: Text(
+                      "Error: ${snapshot.error}",
+                      style: const TextStyle(color: Colors.redAccent),
                     ),
                   );
                 }
-
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.all(40.0),
@@ -219,7 +211,7 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 12),
                         Text(
-                          "No candidates have applied to this task registry tracking layout yet.",
+                          "No candidates have applied yet.",
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.grey,
@@ -239,7 +231,6 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final app = apps[index];
                     final bool isPending = app.status == 'pending';
-
                     return Card(
                       margin: const EdgeInsets.symmetric(
                         vertical: 6,

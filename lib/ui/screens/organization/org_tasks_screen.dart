@@ -1,21 +1,31 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/services/database_service.dart';
-import '../../../providers/auth_provider.dart';
+import '../../../providers/app_providers.dart';
 import '../../widgets/task_card.dart';
 import '../../widgets/empty_state.dart';
 import 'org_task_detail_screen.dart';
 
-class OrganizationTasksScreen extends StatelessWidget {
+class OrganizationTasksScreen extends ConsumerWidget {
   const OrganizationTasksScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final user = context.watch<AppAuthProvider>().currentUser!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final firebaseUser = ref.watch(authStateProvider).value;
+
+    if (firebaseUser == null) {
+      return const SizedBox();
+    }
+
+    final userModel = ref.watch(userModelProvider(firebaseUser.uid)).value;
+
+    if (userModel == null) {
+      return const SizedBox();
+    }
 
     return StreamBuilder<List<TaskModel>>(
-      stream: DatabaseService().streamOrganizationTasks(user.uid),
+      stream: DatabaseService().streamOrganizationTasks(userModel.uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -31,10 +41,8 @@ class OrganizationTasksScreen extends StatelessWidget {
         }
 
         final tasks = snapshot.data!;
-
         return Column(
           children: [
-            // NEW: Interactive Real-Time Metrics Summary Dashboard Node Block
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Row(
@@ -69,8 +77,6 @@ class OrganizationTasksScreen extends StatelessWidget {
                 ],
               ),
             ),
-
-            // Core Operational Task Feed List
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.only(bottom: 88, top: 4),
@@ -78,15 +84,13 @@ class OrganizationTasksScreen extends StatelessWidget {
                 itemBuilder: (context, index) {
                   return TaskCard(
                     task: tasks[index],
-                    onTapCallback: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              OrganizationTaskDetailScreen(task: tasks[index]),
-                        ),
-                      );
-                    },
+                    onTapCallback: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            OrganizationTaskDetailScreen(task: tasks[index]),
+                      ),
+                    ),
                   );
                 },
               ),

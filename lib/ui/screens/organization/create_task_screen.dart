@@ -1,17 +1,17 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/services/database_service.dart';
-import '../../../providers/auth_provider.dart';
+import '../../../providers/app_providers.dart';
 
-class CreateTaskScreen extends StatefulWidget {
+class CreateTaskScreen extends ConsumerStatefulWidget {
   const CreateTaskScreen({super.key});
 
   @override
-  State<CreateTaskScreen> createState() => _CreateTaskScreenState();
+  ConsumerState<CreateTaskScreen> createState() => _CreateTaskScreenState();
 }
 
-class _CreateTaskScreenState extends State<CreateTaskScreen> {
+class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -30,7 +30,10 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isProcessing = true);
-    final user = context.read<AppAuthProvider>().currentUser!;
+    final firebaseUser = ref.read(authStateProvider).value;
+    final user = ref.read(userModelProvider(firebaseUser!.uid)).value;
+
+    if (user == null) return;
 
     final task = TaskModel(
       id: '',
@@ -78,37 +81,31 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
               children: [
                 TextFormField(
                   controller: _titleController,
-                  textInputAction: TextInputAction.next,
-                  keyboardType: TextInputType.text,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
                     labelText: "Mission Summary Title",
                     prefixIcon: Icon(Icons.assignment_outlined),
                   ),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? "Title field requires standard contextual values parameters."
+                      ? "Title is required."
                       : null,
                 ),
                 const SizedBox(height: 18),
                 TextFormField(
                   controller: _cityController,
-                  textInputAction: TextInputAction.next,
-                  keyboardType: TextInputType.text,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
                     labelText: "Target Deployment Location City",
                     prefixIcon: Icon(Icons.location_city_outlined),
                   ),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? "Location target scope parameters required."
+                      ? "Location is required."
                       : null,
                 ),
                 const SizedBox(height: 18),
                 TextFormField(
                   controller: _descriptionController,
                   maxLines: 5,
-                  textInputAction: TextInputAction.done,
-                  keyboardType: TextInputType.multiline,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
                     labelText: "Detailed Execution Requirements",
@@ -117,9 +114,8 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                       child: Icon(Icons.description_outlined),
                     ),
                   ),
-                  onFieldSubmitted: (_) => _executeTaskCreationPipeline(),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? "Directives text metrics parameter required values missing."
+                      ? "Description is required."
                       : null,
                 ),
                 const SizedBox(height: 36),

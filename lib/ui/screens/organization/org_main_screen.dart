@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'org_tasks_screen.dart';
 import '../shared/profile_screen.dart';
 import 'create_task_screen.dart';
@@ -30,12 +30,10 @@ class _OrganizationMainScreenState extends State<OrganizationMainScreen> {
       floatingActionButton: _currentIndex != 0
           ? null
           : FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CreateTaskScreen()),
-                );
-              },
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CreateTaskScreen()),
+              ),
               label: const Text("Deploy Task"),
               icon: const Icon(Icons.add),
               backgroundColor: const Color(0xFF1B5E20),

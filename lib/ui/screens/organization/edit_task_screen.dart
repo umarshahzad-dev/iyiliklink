@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/services/database_service.dart';
 
@@ -51,7 +51,7 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
       setState(() => _isProcessing = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text("Mutation failure state: ${e.toString()}"),
+          content: Text("Mutation failure: ${e.toString()}"),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -79,34 +79,31 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
               children: [
                 TextFormField(
                   controller: _titleController,
-                  textInputAction: TextInputAction.next,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
-                    labelText: "Mission Title Mapping",
+                    labelText: "Mission Title",
                     prefixIcon: Icon(Icons.assignment_outlined),
                   ),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? "Field parameter required values missing metric calculations."
+                      ? "Title required."
                       : null,
                 ),
                 const SizedBox(height: 18),
                 TextFormField(
                   controller: _cityController,
-                  textInputAction: TextInputAction.next,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
-                    labelText: "Target Operation Center City",
+                    labelText: "Target City",
                     prefixIcon: Icon(Icons.location_city_outlined),
                   ),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? "Location target configuration elements parameters required values missing."
+                      ? "Location required."
                       : null,
                 ),
                 const SizedBox(height: 18),
                 TextFormField(
                   controller: _descriptionController,
                   maxLines: 5,
-                  textInputAction: TextInputAction.done,
                   enabled: !_isProcessing,
                   decoration: const InputDecoration(
                     labelText: "Mission Description",
@@ -115,9 +112,8 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                       child: Icon(Icons.description_outlined),
                     ),
                   ),
-                  onFieldSubmitted: (_) => _executeUpdatePipeline(),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? "Narrative requirement configurations cannot skip evaluation loops."
+                      ? "Description required."
                       : null,
                 ),
                 const SizedBox(height: 36),
