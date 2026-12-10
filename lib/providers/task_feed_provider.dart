@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/task_model.dart';
+import 'app_providers.dart';
 
 class TaskFeedState {
   final List<TaskModel> tasks;
@@ -35,7 +36,6 @@ final taskFeedProvider = NotifierProvider<TaskFeedNotifier, TaskFeedState>(
 );
 
 class TaskFeedNotifier extends Notifier<TaskFeedState> {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static const int _pageSize = 10;
 
   @override
@@ -59,34 +59,24 @@ class TaskFeedNotifier extends Notifier<TaskFeedState> {
     state = state.copyWith(isLoading: true);
 
     try {
-      Query executionQuery = _firestore
-          .collection('tasks')
-          .orderBy('createdAt', descending: true)
-          .limit(_pageSize);
+      final repo = ref.read(taskRepositoryProvider);
+      final result = await repo.fetchPaginatedTasks(
+        limit: _pageSize,
+        startAfter: state.lastVisibleDocument,
+      );
 
-      if (state.lastVisibleDocument != null) {
-        executionQuery = executionQuery.startAfterDocument(
-          state.lastVisibleDocument!,
-        );
-      }
+      final List<TaskModel> newTasks = result['tasks'];
+      final DocumentSnapshot? lastDoc = result['lastDocument'];
+      final bool hasMore = result['hasMore'];
 
-      final snapshot = await executionQuery.get();
+      final updatedTasks = List<TaskModel>.from(state.tasks)..addAll(newTasks);
 
-      if (snapshot.docs.isNotEmpty) {
-        final parsed = snapshot.docs
-            .map((doc) => TaskModel.fromFirestore(doc))
-            .toList();
-        final newTasks = List<TaskModel>.from(state.tasks)..addAll(parsed);
-
-        state = state.copyWith(
-          tasks: newTasks,
-          lastVisibleDocument: snapshot.docs.last,
-          hasMore: snapshot.docs.length == _pageSize,
-          isLoading: false,
-        );
-      } else {
-        state = state.copyWith(hasMore: false, isLoading: false);
-      }
+      state = state.copyWith(
+        tasks: updatedTasks,
+        lastVisibleDocument: lastDoc,
+        hasMore: hasMore,
+        isLoading: false,
+      );
     } catch (e) {
       state = state.copyWith(hasMore: false, isLoading: false);
     }
