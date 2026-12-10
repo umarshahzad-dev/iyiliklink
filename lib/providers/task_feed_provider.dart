@@ -54,9 +54,7 @@ class TaskFeedNotifier extends Notifier<TaskFeedState> {
   }
 
   Future<void> fetchNextBatch() async {
-    if (!state.hasMore || state.isLoading) {
-      return;
-    }
+    if (!state.hasMore || state.isLoading) return;
 
     state = state.copyWith(isLoading: true);
 

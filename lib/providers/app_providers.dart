@@ -3,11 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/task_repository.dart';
 import '../data/models/user_model.dart';
 
 // --- AUTH & USER PROVIDERS ---
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepository(),
+);
+
+final taskRepositoryProvider = Provider<TaskRepository>(
+  (ref) => TaskRepository(),
 );
 
 final authStateProvider = StreamProvider<User?>((ref) {
