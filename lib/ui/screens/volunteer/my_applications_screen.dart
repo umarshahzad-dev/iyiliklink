@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/application_model.dart';
 import '../../../data/models/task_model.dart';
-import '../../../data/services/database_service.dart';
 import '../../../providers/app_providers.dart';
 import '../../widgets/empty_state.dart';
 
@@ -28,10 +27,11 @@ class MyApplicationsScreen extends ConsumerWidget {
       return const SizedBox();
     }
 
-    final db = DatabaseService();
+    // Use TaskRepository
+    final repo = ref.read(taskRepositoryProvider);
 
     return StreamBuilder<List<ApplicationModel>>(
-      stream: db.streamVolunteerApplications(firebaseUser.uid),
+      stream: repo.streamVolunteerApplications(firebaseUser.uid),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(child: Text("Error: ${snapshot.error}"));
@@ -57,7 +57,7 @@ class MyApplicationsScreen extends ConsumerWidget {
           itemBuilder: (context, index) {
             final app = items[index];
             return FutureBuilder<TaskModel>(
-              future: db.fetchSingleTask(app.taskId),
+              future: repo.fetchSingleTask(app.taskId), // Use TaskRepository
               builder: (context, taskSnapshot) {
                 if (taskSnapshot.connectionState == ConnectionState.waiting) {
                   return const Card(
