@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/task_model.dart';
-import '../../../data/services/database_service.dart';
 import '../../../providers/app_providers.dart';
 
 class CreateTaskScreen extends ConsumerStatefulWidget {
@@ -46,7 +45,8 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
     );
 
     try {
-      await DatabaseService().createNewTask(task);
+      // Use TaskRepository instead of DatabaseService
+      await ref.read(taskRepositoryProvider).createNewTask(task);
       if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
