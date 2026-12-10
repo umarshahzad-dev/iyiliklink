@@ -97,4 +97,34 @@ class TaskRepository {
     final doc = await _firestore.collection('tasks').doc(taskId).get();
     return TaskModel.fromFirestore(doc);
   }
+
+  Future<Map<String, dynamic>> fetchPaginatedTasks({
+    required int limit,
+    DocumentSnapshot? startAfter,
+  }) async {
+    try {
+      Query query = _firestore
+          .collection('tasks')
+          .orderBy('createdAt', descending: true)
+          .limit(limit);
+
+      if (startAfter != null) {
+        query = query.startAfterDocument(startAfter);
+      }
+
+      final snapshot = await query.get();
+
+      final List<TaskModel> tasks = snapshot.docs
+          .map((doc) => TaskModel.fromFirestore(doc))
+          .toList();
+
+      return {
+        'tasks': tasks,
+        'lastDocument': snapshot.docs.isNotEmpty ? snapshot.docs.last : null,
+        'hasMore': snapshot.docs.length == limit,
+      };
+    } catch (e) {
+      throw Exception("Failed to fetch tasks: $e");
+    }
+  }
 }
