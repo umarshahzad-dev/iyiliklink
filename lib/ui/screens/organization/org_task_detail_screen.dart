@@ -1,20 +1,24 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/models/application_model.dart';
-import '../../../data/services/database_service.dart';
+import '../../../providers/app_providers.dart';
 import 'edit_task_screen.dart';
 
-class OrganizationTaskDetailScreen extends StatelessWidget {
+class OrganizationTaskDetailScreen extends ConsumerWidget {
   final TaskModel task;
   const OrganizationTaskDetailScreen({super.key, required this.task});
 
   void _processApplicationVerdict(
     BuildContext context,
+    WidgetRef ref,
     String appId,
     String verdict,
   ) async {
     try {
-      await DatabaseService().mutateApplicationStatus(appId, verdict);
+      await ref
+          .read(taskRepositoryProvider)
+          .mutateApplicationStatus(appId, verdict);
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -26,7 +30,10 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
     }
   }
 
-  void _triggerCascadeDeletionRoutine(BuildContext context) async {
+  void _triggerCascadeDeletionRoutine(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -51,15 +58,16 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
     );
 
     if (confirmed == true) {
-      await DatabaseService().executeCascadeTaskDeletion(task.id);
+      await ref
+          .read(taskRepositoryProvider)
+          .executeCascadeTaskDeletion(task.id);
       if (!context.mounted) return;
       Navigator.pop(context);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final db = DatabaseService();
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -79,7 +87,7 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-            onPressed: () => _triggerCascadeDeletionRoutine(context),
+            onPressed: () => _triggerCascadeDeletionRoutine(context, ref),
           ),
         ],
       ),
@@ -185,7 +193,9 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
           ),
           Expanded(
             child: StreamBuilder<List<ApplicationModel>>(
-              stream: db.streamTaskApplications(task.id),
+              stream: ref
+                  .read(taskRepositoryProvider)
+                  .streamTaskApplications(task.id),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(
@@ -304,6 +314,7 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
                                 ),
                                 onPressed: () => _processApplicationVerdict(
                                   context,
+                                  ref,
                                   app.id,
                                   'approved',
                                 ),
@@ -321,6 +332,7 @@ class OrganizationTaskDetailScreen extends StatelessWidget {
                                 ),
                                 onPressed: () => _processApplicationVerdict(
                                   context,
+                                  ref,
                                   app.id,
                                   'rejected',
                                 ),
