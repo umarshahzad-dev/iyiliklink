@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/task_model.dart';
 import '../../../data/models/application_model.dart';
-import '../../../data/services/database_service.dart';
 import '../../../providers/app_providers.dart';
 
 class VolunteerTaskDetailScreen extends ConsumerStatefulWidget {
@@ -47,7 +46,10 @@ class _VolunteerTaskDetailScreenState
     );
 
     try {
-      await DatabaseService().submitApplication(freshApplication);
+      // Use TaskRepository
+      await ref
+          .read(taskRepositoryProvider)
+          .submitApplication(freshApplication);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
