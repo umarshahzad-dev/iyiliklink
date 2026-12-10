@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/task_model.dart';
-import '../../../data/services/database_service.dart';
+import '../../../providers/app_providers.dart';
 
-class EditTaskScreen extends StatefulWidget {
+class EditTaskScreen extends ConsumerStatefulWidget {
   final TaskModel task;
   const EditTaskScreen({super.key, required this.task});
 
   @override
-  State<EditTaskScreen> createState() => _EditTaskScreenState();
+  ConsumerState<EditTaskScreen> createState() => _EditTaskScreenState();
 }
 
-class _EditTaskScreenState extends State<EditTaskScreen> {
+class _EditTaskScreenState extends ConsumerState<EditTaskScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleController;
   late TextEditingController _descriptionController;
@@ -40,11 +41,14 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      await DatabaseService().updateExistingTask(widget.task.id, {
-        'title': _titleController.text.trim(),
-        'city': _cityController.text.trim(),
-        'description': _descriptionController.text.trim(),
-      });
+      // Use TaskRepository
+      await ref
+          .read(taskRepositoryProvider)
+          .updateExistingTask(widget.task.id, {
+            'title': _titleController.text.trim(),
+            'city': _cityController.text.trim(),
+            'description': _descriptionController.text.trim(),
+          });
       if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
